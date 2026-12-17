@@ -31,14 +31,17 @@ sets both; the Dungeons Mod Manager applies it when you press Launch.
 
 ## Installing
 
-Put this folder in `Dungeons\Binaries\Win64\ue4ss\Mods\` as `MovementMod`, and start the game with the Mod Manager's
-Launch.
+With the [Dungeons Mod Manager](https://github.com/DubiousDuo/Dungeons-Mod-Manager): press **Install UE4SS** if it asks,
+add the release zip, and press **Launch**.
+
+By hand: put the `MovementMod` folder in `Dungeons\Binaries\Win64\ue4ss\Mods\` and `MovementModAssets.pak` in
+`Dungeons\Content\Paks\~mods\`, then start the game with the Mod Manager's Launch.
 
 ## Art and extras
 
 - `Art\` holds the blue Ultimate pictures and videos, edited from the game's own.
-- The renamed "Quick Recovery", its yellow icon and the new descriptions come from separate `.pak` mods, which are
-  not included.
+- `MovementModAssets.pak`, in the release zip, gives the renamed "Quick Recovery", the yellow icon and the new
+  descriptions. It is made from game files, and replaces the English text file, so it clashes with other mods that do.
 
 ## Known limits
 

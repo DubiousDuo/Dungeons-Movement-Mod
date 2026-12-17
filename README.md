@@ -25,6 +25,8 @@ exhausted: slower, sweating, and no rolling, jumping or sprinting until you are 
 | Acrobat I to III | rolls and jumps cost 15% to 45% less, sprinting 10% to 30% less |
 | Quick Recovery (Multi-Roll) I to III | stamina refills 20% to 40% faster |
 | Armour with a longer roll cooldown | rolls cost twice as much |
+| Slow melee weapon | you move 10% slower |
+| Quick melee weapon | you move 5% faster |
 
 Acrobat is shown as an **Ultimate** enchantment and costs more to upgrade. Multi-Roll becomes common. `rarity.txt`
 sets both; the Dungeons Mod Manager applies it when you press Launch.

@@ -2,6 +2,7 @@
 -- and running it dry leaves you exhausted (slower, sweating, no rolls) until enough has come back.
 local util = require("util")
 local hooks = require("hooks")
+local weapon = require("weapon")
 
 local stamina = {}
 
@@ -521,6 +522,7 @@ local function step(state)
     if not state.gearAt or now - state.gearAt >= 1 then    -- gear can be changed at any moment
         state.gearAt = now
         try(state, "gear", function() readGear(state, pawn) end)
+        try(state, "weapon", function() state.weapon = weapon.factor(pawn) end)
         try(state, "out of breath", function() breath(true) end)    -- stays changed, so no need every frame
     end
 
@@ -565,7 +567,8 @@ local function step(state)
     try(state, "no rolling", function() stopRolls(state, pawn, moving) end)
     try(state, "roll sound", function() muteRoll(state.exhausted) end)
     try(state, "speed", function()
-        setSpeed(state, pawn, state.exhausted and TIRED_SPEED or sprinting and SPRINT_SPEED or 1)
+        local pace = state.exhausted and TIRED_SPEED or sprinting and SPRINT_SPEED or 1
+        setSpeed(state, pawn, pace * (state.weapon or 1))
     end)
     try(state, "sweat", function() sweat(state, pawn, state.exhausted) end)
     try(state, "button", function()

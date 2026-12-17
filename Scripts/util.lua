@@ -1,0 +1,41 @@
+-- Shared helpers. Anything that touches game objects goes through onGame().
+local UEHelpers = require("UEHelpers")
+
+local util = {}
+
+function util.say(text)
+    print("[Movement] " .. text .. "\n")
+end
+
+-- Run on the game thread and report errors instead of losing them.
+function util.onGame(work)
+    ExecuteInGameThread(function()
+        local ok, problem = pcall(work)
+        if not ok then util.say("error: " .. tostring(problem)) end
+    end)
+end
+
+-- Your player controller. UEHelpers searches every object in the game for it each time it is asked, which is
+-- too slow to repeat many times a second, so it is kept for as long as it still has a character.
+local kept = nil
+
+function util.controller()
+    if kept and kept:IsValid() then
+        local pawn = kept.Pawn
+        if type(pawn) == "userdata" and pawn:IsValid() then return kept end    -- a discarded one gives junk
+    end
+    kept = UEHelpers.GetPlayerController()
+    if not kept or not kept:IsValid() then return nil end
+    return kept
+end
+
+-- The character you are controlling, or nil.
+function util.pawn()
+    local controller = util.controller()
+    if not controller then return nil end
+    local pawn = controller.Pawn
+    if not pawn or not pawn:IsValid() then return nil end
+    return pawn
+end
+
+return util

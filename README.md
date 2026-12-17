@@ -36,7 +36,7 @@ Launch.
 
 ## Not included
 
-- The blue Ultimate pictures and videos are edited copies of the game's own, so they can't be shared. They go in
+- The blue Ultimate pictures and videos are edited copies of the game's own, so they aren't included here. They go in
   `Art\` (`BaseSlot_ultimate.png`, `ultimate_icon.png`, `glow_ultimate.mp4`, `frame_ultimate.mp4`). Without them only
   the word "Ultimate" and its colour change.
 - The renamed "Quick Recovery", its yellow icon and the new descriptions come from separate `.pak` mods, which are
@@ -49,3 +49,5 @@ Launch.
 
 WASD and the click that stays put were inspired by LetMeMove and LetMeAttack by Stasis, the Shattered (MIT); no code
 of theirs is used. MIT licence, see `LICENSE`.
+
+Any art based on Minecraft Dungeons' own belongs to Mojang and isn't covered by this licence.

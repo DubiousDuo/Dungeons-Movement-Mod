@@ -34,13 +34,11 @@ sets both; the Dungeons Mod Manager applies it when you press Launch.
 Put this folder in `Dungeons\Binaries\Win64\ue4ss\Mods\` as `MovementMod`, and start the game with the Mod Manager's
 Launch.
 
-## Not included
+## Art and extras
 
-- The blue Ultimate pictures and videos are edited copies of the game's own, so they aren't included here. They go in
-  `Art\` (`BaseSlot_ultimate.png`, `ultimate_icon.png`, `glow_ultimate.mp4`, `frame_ultimate.mp4`). Without them only
-  the word "Ultimate" and its colour change.
+- `Art\` holds the blue Ultimate pictures and videos, edited from the game's own.
 - The renamed "Quick Recovery", its yellow icon and the new descriptions come from separate `.pak` mods, which are
-  also made from game files.
+  not included.
 
 ## Known limits
 

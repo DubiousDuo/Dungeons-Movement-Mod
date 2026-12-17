@@ -15,8 +15,8 @@ Everything is on as soon as the mods load. Offline play.
 
 **Move the game's own roll off Space** in its key settings, so Space only jumps.
 
-You have 100 stamina, shown on the roll button. It refills at 25 a second after a 1 second rest. Run dry and you are
-exhausted: slower, sweating, and no rolling, jumping or sprinting until you are back to 40.
+You have 100 stamina, shown on the roll button. It refills at 10 a second after a 1 second rest. Run dry and you are
+exhausted: slower, sweating, and no rolling, jumping or sprinting until you are back to 30.
 
 ## Gear
 

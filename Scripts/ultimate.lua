@@ -145,7 +145,11 @@ local function label(block, want)
             block:SetColorAndOpacity(BLUE)
         end
     elseif coloured[address] then       -- the same widget now shows an ordinary enchantment
-        block:SetColorAndOpacity({ SpecifiedColor = coloured[address], ColorUseRule = 0 })
+        local now, blue = block.ColorAndOpacity.SpecifiedColor, BLUE.SpecifiedColor
+        -- only take our blue off: the game may have given the label its new colour already
+        if math.abs(now.R - blue.R) + math.abs(now.G - blue.G) + math.abs(now.B - blue.B) < 0.03 then
+            block:SetColorAndOpacity({ SpecifiedColor = coloured[address], ColorUseRule = 0 })
+        end
         if text:lower() == "ultimate" then block:SetText(FText("Powerful")) end
         coloured[address] = nil
     end
@@ -174,6 +178,7 @@ local PAINT = {
     end,
     row = function(widget)
         if not valid(widget.EnchantmentName) then return end
+        if not next(names) then printedNames() end
         label(widget.EnchantmentRarity, names[widget.EnchantmentName:GetText():ToString()] == true)
     end,
     panel = function(widget)
@@ -185,44 +190,17 @@ local PAINT = {
     end,
 }
 
--- The game writes these words with TextBlock:SetText. Rewriting straight after means "Powerful" is never drawn,
--- whenever in the frame the menu was rebuilt.
-local rewriting = false
-
-local OURS = { UMG_EnchantmentSlot_C = "row", UMG_EnchantmentInspectorContents2_C = "panel" }
-
-local function written(context)
-    local owner = context:get():GetOuter():GetOuter()      -- the text block's widget tree, then the widget
-    if not valid(owner) then return end
-    local kind = OURS[owner:GetClass():GetFName():ToString()]
-    if kind then PAINT[kind](owner) end                    -- at once, so "Powerful" is never drawn
-end
-
-local function recoloured(context)
-    local block = context:get()
-    if block:GetFName():ToString() ~= "EnchantmentRarity" then return end
-    if block:GetText():ToString():lower() ~= "ultimate" then return end
-    block:SetColorAndOpacity(BLUE)
-    once("recoloured", "caught the game colouring the label")
-end
-
--- Run our own code straight after one of the game's text functions. Our own calls inside it are not caught again.
-local function after(name, work)
-    local hooked, why = pcall(RegisterHook, "/Script/UMG.TextBlock:" .. name, function() end, function(context)
-        if rewriting then return end
-        rewriting = true
-        local ok, problem = pcall(work, context)
-        rewriting = false
-        if not ok then once(name, "error after " .. name .. ": " .. tostring(problem)) end
-    end)
-    if not hooked then util.say("ultimate: could not hook " .. name .. ": " .. tostring(why)) end
-end
-
--- The diamonds and the side panel are painted from their own blueprint functions, on the very widget that is
--- running them: nothing has to be searched for, and it cannot be a widget that has been thrown away. A widget's
--- Tick only runs while it is on screen, and catches the frame being put back by a hover or a click.
+-- All three parts are painted straight after their own blueprint functions, on the very widget that is running
+-- them: nothing has to be searched for, and it cannot be a widget that has been thrown away. A widget's Tick only
+-- runs while it is on screen, and catches the frame being put back by a hover or a click.
+--
+-- Do not hook TextBlock:SetText or SetColorAndOpacity for this. Every text in the game goes through them, and
+-- rewriting a word from inside such a hook calls it again. That appears to be what broke: UE4SS 4.0.0 handed the
+-- hook a number in place of the text block.
 local REDRAWS = {
     slot = { "Tick", "UpdateGraphics" },
+    -- the first writes a row's words and colour; the others are in case the game recolours them
+    row = { "SetOptionTooltipWidget", "RefreshTooltip", "RefreshHovered", "UpdateGraphics" },
     panel = { "UpdateData", "SetItemAndEnchantmentIndex" },
 }
 
@@ -230,12 +208,6 @@ local ok, problem = pcall(readList)
 if not ok then
     util.say("ultimate: could not read rarity.txt: " .. tostring(problem))
 elseif next(ultimate) then
-    after("SetText", function(context)
-        if not next(names) then printedNames() end
-        written(context)
-    end)
-    after("SetColorAndOpacity", recoloured)
-
     for kind, functions in pairs(REDRAWS) do
         for _, name in ipairs(functions) do hooks.add("ultimate", MENUS[kind] .. ":" .. name, PAINT[kind]) end
     end

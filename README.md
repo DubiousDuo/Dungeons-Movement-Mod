@@ -28,7 +28,7 @@ exhausted: slower, sweating, and no rolling, jumping or sprinting until you are 
 | Slow melee weapon | you move 10% slower |
 | Quick melee weapon | you move 5% faster |
 
-Acrobat is shown as an **Ultimate** enchantment and costs more to upgrade. Multi-Roll becomes common. `rarity.txt`
+Acrobat becomes a **Powerful** enchantment, so it costs more to upgrade. Multi-Roll becomes common. `rarity.txt`
 sets both; the Dungeons Mod Manager applies it when you press Launch.
 
 ## Installing
@@ -39,9 +39,8 @@ add the release zip, and press **Launch**.
 By hand: put the `MovementMod` folder in `Dungeons\Binaries\Win64\ue4ss\Mods\` and `MovementModAssets.pak` in
 `Dungeons\Content\Paks\~mods\`, then start the game with the Mod Manager's Launch.
 
-## Art and extras
+## Extras
 
-- `Art\` holds the blue Ultimate pictures and videos, edited from the game's own.
 - `MovementModAssets.pak`, in the release zip, gives the renamed "Quick Recovery", the yellow icon and the new
   descriptions. It is made from game files, and replaces the English text file, so it clashes with other mods that do.
 

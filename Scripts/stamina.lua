@@ -425,7 +425,7 @@ local function fill(button, lite, share, off)
 end
 
 local function paintButton(state, button, lite)
-    fill(button, lite, state.value / MAX)
+    fill(button, lite, state.value / (state.most or MAX))
     local counter = button.UMG_ItemSlotTextCounter
     local number = math.floor(state.value + 0.5)
     if valid(counter) then
@@ -469,7 +469,7 @@ local function hookButton()
                     if not one.lite and valid(one.widget) then
                         local sweep = one.widget.UMG_HotbarIconBasedCooldown
                         if valid(sweep) and sweep:GetAddress() == drawn then
-                            fill(one.widget, false, state.value / MAX)
+                            fill(one.widget, false, state.value / (state.most or MAX))
                             if not state.told.recharge then
                                 state.told.recharge = true
                                 util.say("stamina: repainted over the game's roll recharge")
@@ -503,6 +503,45 @@ local function findButtons(state)
     util.say("stamina: live roll buttons: " .. table.concat(counts, ", "))
 end
 
+-- Heat and cold from the Overhaul mod, if it is there and says something: how fast you walk, what sprinting costs and how fast you refill.
+local PLAIN = { pace = 1, use = 1, refill = 1 }
+local function outside(state, now)
+    if state.askAt and now - state.askAt < 0.5 then return state.body end
+    state.askAt, state.body = now, PLAIN
+    local ok, said = pcall(function() return ModRef:GetSharedVariable("Overhaul.Body") end)
+    if ok and type(said) == "string" then
+        local pace, use, refill, clock = said:match("^(%S+) (%S+) (%S+) (%S+)$")
+        if clock and now - tonumber(clock) < 3 then state.body = { pace = tonumber(pace), use = tonumber(use), refill = tonumber(refill) } end
+    end
+    return state.body
+end
+
+-- More stamina from the Overhaul mod's skills, if it is there: 1.3 is 30% more.
+local function most(state, now)
+    if state.mostAt and now - state.mostAt < 1 then return state.most end
+    state.mostAt, state.most = now, MAX
+    local ok, said = pcall(function() return ModRef:GetSharedVariable("Overhaul.Stamina") end)
+    if ok and type(said) == "string" then
+        local times, clock = said:match("^(%S+) (%S+)$")
+        times, clock = tonumber(times), tonumber(clock)
+        if times and clock and now - clock < 5 and times >= 1 and times <= 10 then state.most = MAX * times end
+    end
+    return state.most
+end
+
+-- Rolls in a row that cost more and more, if the Overhaul mod asks for it: "how much more each, seconds of rest, clock".
+local function rollsInARow(state, now)
+    if now < (state.rowAgain or 0) then return state.rowMore, state.rowRest end
+    state.rowAgain, state.rowMore, state.rowRest = now + 1, 0, 1
+    local ok, said = pcall(function() return ModRef:GetSharedVariable("Overhaul.Rolls") end)
+    if ok and type(said) == "string" then
+        local more, rest, clock = said:match("^(%S+) (%S+) (%S+)$")
+        more, rest, clock = tonumber(more), tonumber(rest), tonumber(clock)
+        if more and rest and clock and now - clock < 5 then state.rowMore, state.rowRest = more, rest end
+    end
+    return state.rowMore, state.rowRest
+end
+
 local function step(state)
     local pawn = util.pawn()
     if not pawn then return end
@@ -529,13 +568,19 @@ local function step(state)
     local rolling = false
     try(state, "rolls", function() rolling = pawn:IsDodgeRolling() end)
     if rolling and not state.rolling and not state.exhausted then       -- a stopped roll costs nothing
-        state.value, state.spent = state.value - (state.rollCost or ROLL_COST), now
+        local more, rest = rollsInARow(state, now)
+        state.row = more > 0 and state.rolledAt and now - state.rolledAt < rest and (state.row or 0) + 1 or 0
+        local cost = (state.rollCost or ROLL_COST) * (1 + more * state.row)
+        if state.row > 0 then util.say(string.format("stamina: roll %d in a row, costs %.0f", state.row + 1, cost)) end
+        state.value, state.spent = state.value - cost, now
     end
     if rolling and not state.rolling then
         state.refused = state.exhausted     -- as it was when the roll began
+        state.paid = not state.exhausted
         missed[ROLL_SOUND] = nil        -- look now, however recently it was not there
         lookup(ROLL_SOUND)
     end
+    if rolling and state.paid then state.rolledAt = now end     -- the rest begins as the roll ends; a refused roll is none
     state.rolling = rolling
 
     local sprinting = false
@@ -547,33 +592,34 @@ local function step(state)
             end
         end)
     end
+    local body = outside(state, now)
     if sprinting then
         if not rolling then     -- a roll has its own price: no sprint drain while it lasts
-            state.value, state.spent = state.value - (state.sprintCost or SPRINT_COST) * passed, now
+            state.value, state.spent = state.value - (state.sprintCost or SPRINT_COST) * body.use * passed, now
         end
     elseif now - state.spent >= REST then
-        state.value = state.value + (state.refill or REFILL) * passed
+        state.value = state.value + (state.refill or REFILL) * body.refill * passed
     end
-    state.value = math.max(0, math.min(MAX, state.value))
+    state.value = math.max(0, math.min(most(state, now), state.value))
     if state.value <= 0 then state.exhausted = true end
     if state.exhausted and state.value >= RECOVERED then state.exhausted = false end
 
     -- Charges and the most there can be are kept equal, so the game never has a charge to win back.
     try(state, "charges", function()
-        local most = math.ceil(MAX / ROLL_COST)
-        if moving.MaxDodgeCharges ~= most then moving.MaxDodgeCharges = most end
-        if moving.DodgeCharges ~= most then moving.DodgeCharges = most end
+        local rolls = math.ceil(MAX / ROLL_COST)
+        if moving.MaxDodgeCharges ~= rolls then moving.MaxDodgeCharges = rolls end
+        if moving.DodgeCharges ~= rolls then moving.DodgeCharges = rolls end
     end)
     try(state, "no rolling", function() stopRolls(state, pawn, moving) end)
     try(state, "roll sound", function() muteRoll(state.exhausted) end)
     try(state, "speed", function()
         local pace = state.exhausted and TIRED_SPEED or sprinting and SPRINT_SPEED or 1
-        setSpeed(state, pawn, pace * (state.weapon or 1))
+        setSpeed(state, pawn, pace * (state.weapon or 1) * body.pace)
     end)
     try(state, "sweat", function() sweat(state, pawn, state.exhausted) end)
     try(state, "button", function()
         findButtons(state)
-        local share = state.value / MAX
+        local share = state.value / (state.most or MAX)
         for _, one in ipairs(state.buttons or {}) do
             -- Redrawn only when the stamina has moved. The game's own redraws are caught by the hooks above, and
             -- a few times a second covers anything they miss.
@@ -612,7 +658,7 @@ end
 function stamina.spend(cost)
     if not run then return true end
     if run.exhausted then return false end
-    run.value, run.spent = math.max(0, run.value - cost * (run.jumpShare or 1)), os.clock()   -- Acrobat
+    run.value, run.spent = math.max(0, run.value - cost * (run.jumpShare or 1) * (run.body and run.body.use or 1)), os.clock()   -- Acrobat
     if run.value <= 0 then run.exhausted = true end
     return true
 end

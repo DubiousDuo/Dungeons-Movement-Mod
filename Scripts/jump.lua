@@ -14,7 +14,8 @@ local function jump(controller, pawn)
     if controller:IsInputCapturedByUI() or controller:IsInputBlockedByUI() then return end
     if os.clock() - last < 0.2 then return end                  -- one press, one jump
     if pawn.CharacterMovement:IsFalling() then return end      -- no jumping off thin air
-    if pawn.CharacterMovement.MovementMode == 0 then return end        -- another mod holds you, as in a boat
+    local mode = pawn.CharacterMovement.MovementMode
+    if mode == 0 or mode == 6 then return end        -- another mod holds you, as in a boat; gliding with the elytra
     if not stamina.spend(COST) then return end
     last = os.clock()
     pawn:LaunchCharacter({ X = 0, Y = 0, Z = HEIGHT }, false, true)
